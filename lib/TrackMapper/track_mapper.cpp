@@ -32,9 +32,9 @@ void TrackMapper::reset() {
 }
 
 float TrackMapper::estimateCurveRadius() {
-    // Velocidade linear do centro do robô (mm/s)
-    float avgRPM = (_left->getRPM() + _right->getRPM()) / 2.0f;
-    float speedMmS = fabsf(avgRPM) * PI * _wheelDiameter / 60.0f;
+    // Média dos módulos evita que rodas em sentidos opostos anulem a velocidade
+    float avgAbsRPM = (fabsf(_left->getRPM()) + fabsf(_right->getRPM())) / 2.0f;
+    float speedMmS = avgAbsRPM * PI * _wheelDiameter / 60.0f;
 
     float gyroZ = _mpu->getAngularVelocityZ();  // graus/s
     if (fabsf(gyroZ) < GYRO_STRAIGHT_THRESHOLD_DPS || speedMmS < 1.0f) {
@@ -59,11 +59,18 @@ void TrackMapper::update() {
     _x += step * cosf(yaw * DEG_TO_RAD);
     _y += step * sinf(yaw * DEG_TO_RAD);
 
-    if (distance - _lastSavedDistance < TRACK_SAMPLE_DISTANCE_MM) return;
+    if (fabsf(distance - _lastSavedDistance) < TRACK_SAMPLE_DISTANCE_MM) return;
     if (_count >= TRACK_MAX_POINTS) return;
 
     _lastSavedDistance = distance;
     _points[_count++] = { distance, yaw, estimateCurveRadius(), _x, _y };
+}
+
+void TrackMapper::holdPosition() {
+    // Giro no lugar: a diferença entre as rodas não é deslocamento do robô
+    float distance = getDistanceTraveled();
+    _lastSavedDistance += distance - _lastDistance;
+    _lastDistance = distance;
 }
 
 uint16_t TrackMapper::getPointCount() {

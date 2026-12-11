@@ -176,6 +176,8 @@ float MPU6050Sensor::getYaw() {
 
 void MPU6050Sensor::resetYaw() {
     _angles.yaw = 0;
+    // Descarta o dt acumulado durante delays bloqueantes (contagem regressiva, calibração)
+    _lastUpdate = micros();
 }
 
 float MPU6050Sensor::getAngularVelocityZ() {

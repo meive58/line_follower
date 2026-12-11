@@ -30,8 +30,8 @@
 #define BASE_SPEED          100
 
 // Ganhos do PID para seguir linha (AJUSTE CONFORME NECESSÁRIO)
-#define PID_KP              0.1f
-#define PID_KI              0.0001f
+#define PID_KP              0.2f
+#define PID_KI              0.001f
 #define PID_KD              0.5f
 
 // Intervalo de atualização em ms
@@ -104,8 +104,8 @@ void setup() {
     Serial.println();
     
     // Configura LED de status
-    pinMode(LED_STATUS, OUTPUT);
-    digitalWrite(LED_STATUS, LOW);
+    //pinMode(LED_STATUS, OUTPUT);
+    //digitalWrite(LED_STATUS, LOW);
     
     // Inicializa Bluetooth
     SerialBT.begin("LineFollower_ESP32");
@@ -151,30 +151,31 @@ void loop() {
             case STATE_IDLE:
                 // LED pisca lentamente
                 motors.brake();
-                digitalWrite(LED_STATUS, (millis() / 1000) % 2);
+                //digitalWrite(LED_STATUS, (millis() / 1000) % 2);
                 break;
                 
             case STATE_RUNNING:
                 // LED aceso
-                digitalWrite(LED_STATUS, HIGH);
+                //digitalWrite(LED_STATUS, HIGH);
                 followLine();
                 break;
                 
             case STATE_MAPPING:
-                digitalWrite(LED_STATUS, HIGH);
+                //digitalWrite(LED_STATUS, HIGH);
                 followLine();
                 trackMapper.update();
                 break;
                 
             case STATE_LOST:
                 // LED pisca rapidamente
-                digitalWrite(LED_STATUS, (millis() / 100) % 2);
+                //digitalWrite(LED_STATUS, (millis() / 100) % 2);
                 handleLineLost();
+                if (stateBeforeLost == STATE_MAPPING) trackMapper.holdPosition();
                 break;
                 
             case STATE_FINISHED:
                 motors.brake();
-                digitalWrite(LED_STATUS, LOW);
+                //digitalWrite(LED_STATUS, LOW);
                 break;
                 
             default:
@@ -189,6 +190,7 @@ void loop() {
 
 void initializeSensors() {
     Serial.println("[INIT] Inicializando sensores...");
+    SerialBT.println("[INIT] Inicializando sensores...");
     
     // Array de pinos do QTR-8
     uint8_t qtrPins[QTR_SENSOR_COUNT] = {
@@ -208,6 +210,7 @@ void initializeSensors() {
     // Inicializa MPU-6050
     if (!mpu.init(MPU_SDA_PIN, MPU_SCL_PIN, MPU_I2C_ADDRESS)) {
         Serial.println("[ERRO] Falha ao inicializar MPU-6050!");
+        SerialBT.println("[ERRO] Falha ao inicializar MPU-6050!");
     }
     
     // Inicializa encoders
@@ -244,7 +247,7 @@ void calibrateSensors() {
     SerialBT.println("\n========== CALIBRAÇÃO ==========");
     
     // Pisca LED durante calibração
-    digitalWrite(LED_STATUS, HIGH);
+    //digitalWrite(LED_STATUS, HIGH);
 
     // Calibra giroscópio (manter parado)
     Serial.println("\n[CALIB] Mantenha o robô IMÓVEL...");
@@ -252,6 +255,7 @@ void calibrateSensors() {
     delay(2000);
     mpu.calibrateGyro(500);
 
+    /*
     Serial.println("\n[CALIB] Testando motores...");
     Serial.println("\n[CALIB] Frente");
     SerialBT.println("\n[CALIB] Frente");
@@ -270,6 +274,7 @@ void calibrateSensors() {
     motors.turnRight(BASE_SPEED);
     delay(10000);
     motors.brake();
+    */
 
     // Calibra sensores de linha (mover sobre a linha)
     Serial.println("\n[CALIB] Mova o robô sobre a linha...");
@@ -277,7 +282,7 @@ void calibrateSensors() {
     delay(1000);
     qtrSensors.calibrate();
     
-    digitalWrite(LED_STATUS, LOW);
+    //digitalWrite(LED_STATUS, LOW);
     
     Serial.println("\n[CALIB] Calibração concluída!");
     SerialBT.println("\n[CALIB] Calibração concluída!");
@@ -313,7 +318,7 @@ void updateSensors() {
 void followLine() {
     
     // Lê posição da linha
-    uint16_t position = qtrSensors.readLinePosition();
+    uint16_t position = qtrSensors.readLinePositionWhite();
     
     // Verifica se perdeu a linha
     if (qtrSensors.isLineLost()) {
@@ -352,6 +357,7 @@ void handleLineLost() {
         lostTime = millis();
         lastKnownDirection = qtrSensors.getError();
         Serial.println("[WARN] Linha perdida!");
+        SerialBT.println("[WARN] Linha perdida!");
     }
     
     // Tenta recuperar girando na última direção conhecida
@@ -364,7 +370,9 @@ void handleLineLost() {
     // Verifica se encontrou a linha
     if (!qtrSensors.isLineLost()) {
         Serial.println("[INFO] Linha recuperada!");
+        SerialBT.println("[INFO] Linha recuperada!");
         currentState = stateBeforeLost;
+        linePID.reset();
         lostTime = 0;
         return;
     }
@@ -441,8 +449,12 @@ void printDebugInfo() {
                   encoderRight.getRPM());
     
     // Yaw do giroscópio
-    Serial.printf("Yaw:%.1f", mpu.getYaw());
-    SerialBT.printf("Yaw:%.1f", mpu.getYaw());
+    Serial.printf("Yaw:%.1f | CntL:%ld CntR:%ld | Pts:%u", mpu.getYaw(),
+                  encoderLeft.getCount(), encoderRight.getCount(),
+                  trackMapper.getPointCount());
+    SerialBT.printf("Yaw:%.1f | CntL:%ld CntR:%ld | Pts:%u", mpu.getYaw(),
+                  encoderLeft.getCount(), encoderRight.getCount(),
+                  trackMapper.getPointCount());
 
     Serial.println();
     SerialBT.println();
@@ -459,9 +471,9 @@ void startCountdown() {
     for (int i = 3; i > 0; i--) {
         Serial.printf("[SISTEMA] %d...\n", i);
         SerialBT.printf("%d...\n", i);
-        digitalWrite(LED_STATUS, HIGH);
-        delay(500);
-        digitalWrite(LED_STATUS, LOW);
+        //digitalWrite(LED_STATUS, HIGH);
+        //delay(500);
+        //digitalWrite(LED_STATUS, LOW);
         delay(500);
     }
     Serial.println("[SISTEMA] GO!");

@@ -14,8 +14,8 @@
 #define GYRO_STRAIGHT_THRESHOLD_DPS  3.0f
 
 // Um ponto salvo a cada X mm percorridos
-#define TRACK_SAMPLE_DISTANCE_MM     10.0f
-#define TRACK_MAX_POINTS             500
+#define TRACK_SAMPLE_DISTANCE_MM     25.0f
+#define TRACK_MAX_POINTS             200
 
 struct TrackPoint {
     float distance;  // mm percorridos desde o início
@@ -63,6 +63,12 @@ public:
      * @note Deve ser chamado periodicamente enquanto o robô percorre a pista
      */
     void update();
+
+    /**
+     * @brief Descarta o deslocamento medido desde o último update (sem alterar x, y nem salvar pontos)
+     * @note Usar enquanto o robô gira no lugar procurando a linha
+     */
+    void holdPosition();
 
     /**
      * @brief Número de pontos salvos

@@ -30,8 +30,8 @@ bool Encoder::init(uint8_t pinA, uint8_t pinB, uint16_t ppr, uint16_t gearRatio,
     _pulsesPerRev = (uint32_t)_ppr * _gearRatio * 4;
     
     // Configura os pinos como entrada com pull-up
-    pinMode(_pinA, INPUT_PULLUP);
-    pinMode(_pinB, INPUT_PULLUP);
+    pinMode(_pinA, INPUT); // era pra ser input pullup nos dois
+    pinMode(_pinB, INPUT);
     
     // Registra a instância
     _instances[_index] = this;

@@ -93,7 +93,7 @@
 
 //#define BUTTON_START    19   // Botão de início - ALTERE CONFORME NECESSÁRIO
 //#define BUTTON_CALIB    18 // Botão de calibração - ALTERE CONFORME NECESSÁRIO
-#define LED_STATUS      2 // LED de status (GPIO 2 = LED onboard) - ALTERE CONFORME NECESSÁRIO
+//#define LED_STATUS      2 // LED de status (GPIO 2 = LED onboard) - ALTERE CONFORME NECESSÁRIO
 
 // ============================================================================
 // BUZZER (Opcional)
